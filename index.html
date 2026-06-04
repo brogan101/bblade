@@ -1,0 +1,2268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bistro Blade: Dungeon Deli - Deluxe Masterpiece Edition (v5.0)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #030205;
+            color: #fff;
+            font-family: 'Quicksand', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Fredoka One', cursive;
+            margin: 0;
+            text-shadow: 0 4px 0px rgba(0,0,0,0.5);
+        }
+
+        #game-container {
+            position: relative;
+            width: 960px;
+            height: 600px;
+            background: #07050a;
+            border-radius: 28px;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.98), inset 0 0 0 6px #ffd23f;
+            overflow: hidden;
+            border: 8px solid #331d47;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+
+        /* Deluxe Floating Overlays */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(6, 4, 10, 0.96);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            transition: all 0.3s ease;
+        }
+
+        .hidden {
+            display: none !important;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Buttons Core */
+        .btn {
+            font-family: 'Fredoka One', cursive;
+            font-size: 18px;
+            padding: 10px 30px;
+            margin: 6px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            color: #fff;
+            background: linear-gradient(135deg, #ff9f43, #ff6b6b);
+            box-shadow: 0 5px 0 #cf4b4b, 0 8px 15px rgba(0,0,0,0.5);
+            transform: translateY(0);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #cf4b4b, 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #cf4b4b, 0 4px 8px rgba(0,0,0,0.5);
+        }
+
+        .btn-green {
+            background: linear-gradient(135deg, #1dd1a1, #10ac84);
+            box-shadow: 0 5px 0 #0f8f6d, 0 8px 15px rgba(0,0,0,0.5);
+        }
+        .btn-green:hover { box-shadow: 0 7px 0 #0f8f6d, 0 10px 20px rgba(0,0,0,0.5); }
+        .btn-green:active { box-shadow: 0 2px 0 #0f8f6d; }
+
+        .btn-purple {
+            background: linear-gradient(135deg, #a55eea, #8854d0);
+            box-shadow: 0 5px 0 #5b3096, 0 8px 15px rgba(0,0,0,0.5);
+        }
+        .btn-purple:hover { box-shadow: 0 7px 0 #5b3096, 0 10px 20px rgba(0,0,0,0.5); }
+        .btn-purple:active { box-shadow: 0 2px 0 #5b3096; }
+
+        /* HUD top panels */
+        #hud-top {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .hud-panel {
+            background: rgba(18, 12, 24, 0.97);
+            padding: 6px 10px;
+            border-radius: 10px;
+            border: 2px solid #57416b;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: bold;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.5);
+            font-family: 'Fredoka One', cursive;
+            font-size: 13px;
+        }
+
+        .stat-icon {
+            font-size: 20px;
+            filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3));
+        }
+
+        .progress-bar-container {
+            width: 100px;
+            height: 16px;
+            background: #251c31;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #57416b;
+            position: relative;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #ee5253);
+            width: 100%;
+            transition: width 0.1s ease;
+        }
+
+        #rep-bar { background: linear-gradient(90deg, #ffd23f, #ff9f43); }
+        #cooldown-bar { background: linear-gradient(90deg, #54a0ff, #2e86de); }
+
+        /* Left side control hubs */
+        #hud-sidebar-left {
+            position: absolute;
+            top: 90px;
+            left: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 5;
+        }
+
+        .sidebar-tab {
+            background: rgba(22, 17, 28, 0.95);
+            border: 2px solid #57416b;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-family: 'Fredoka One', sans-serif;
+            font-size: 10px;
+            color: #b0a4c2;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .sidebar-tab.active {
+            border-color: #ffd23f;
+            color: #ffd23f;
+            background: #2d1f3f;
+            box-shadow: 0 0 10px rgba(255, 210, 63, 0.4);
+        }
+
+        /* Right side action toggles */
+        #hud-sidebar-right {
+            position: absolute;
+            top: 90px;
+            right: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 5;
+        }
+
+        .btn-sidebar-right {
+            background: linear-gradient(135deg, #f1c40f, #e67e22);
+            color: black;
+            font-family: 'Fredoka One', sans-serif;
+            font-size: 11px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 2px solid black;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .btn-sidebar-right.active {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+            box-shadow: 0 0 12px #2ecc71;
+        }
+
+        /* Bottom weapon Hotbar */
+        #hud-weapons {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            display: flex;
+            gap: 10px;
+            z-index: 5;
+        }
+
+        .weapon-slot {
+            width: 52px;
+            height: 52px;
+            background: rgba(22, 17, 28, 0.97);
+            border: 3px solid #57416b;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            cursor: pointer;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.4);
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .weapon-slot:hover {
+            transform: scale(1.08);
+            border-color: #ffd23f;
+        }
+
+        .weapon-slot.active {
+            border-color: #ffd23f;
+            background: #2d1f3f;
+            box-shadow: 0 0 12px rgba(255, 210, 63, 0.5);
+        }
+
+        /* Modular modal pop-ups */
+        .modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #191424;
+            border: 4px solid #ffd23f;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.9);
+            z-index: 15;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Floating toasts */
+        #toast-container {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .toast {
+            background: rgba(255, 107, 107, 0.95);
+            color: white;
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 14px;
+            animation: slideUpFade 2s forwards;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            text-align: center;
+            border: 2px solid #ff4757;
+        }
+
+        @keyframes slideUpFade {
+            0% { transform: translateY(15px); opacity: 0; }
+            12% { transform: translateY(0); opacity: 1; }
+            88% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-15px); opacity: 0; }
+        }
+
+        /* Sound Control */
+        #sound-toggle {
+            position: absolute;
+            bottom: 16px;
+            right: 16px;
+            z-index: 20;
+            background: rgba(22, 17, 28, 0.85);
+            border: 2px solid #57416b;
+            color: white;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 20px;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.4);
+        }
+
+        #sound-toggle:hover {
+            background: #ffd23f;
+            color: #000;
+            border-color: #ffd23f;
+            transform: scale(1.05);
+        }
+
+        /* Controls banner */
+        #controls-guide {
+            position: absolute;
+            bottom: 16px;
+            left: 210px;
+            z-index: 4;
+            background: rgba(22, 17, 28, 0.85);
+            border: 1px solid #57416b;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 10px;
+            color: #b0a4c2;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        /* Tab bar panels inside upgrade shop */
+        .tab-bar {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .tab-btn {
+            background: #2a2037;
+            color: #b0a4c2;
+            border: 2px solid #57416b;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-family: 'Fredoka One', sans-serif;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .tab-btn.active {
+            background: #ffd23f;
+            color: #120e18;
+            border-color: #ffd23f;
+        }
+
+        .upgrade-container {
+            max-height: 250px;
+            overflow-y: auto;
+            padding-right: 4px;
+            width: 530px;
+        }
+
+        .upgrade-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #100b17;
+            padding: 10px 14px;
+            margin: 6px 0;
+            border-radius: 8px;
+            border: 1px solid #4a345e;
+        }
+
+        .upgrade-title {
+            font-weight: bold;
+            font-size: 14px;
+            color: #ffd23f;
+            font-family: 'Fredoka One', sans-serif;
+        }
+
+        .upgrade-desc { font-size: 11px; color: #b0a4c2; }
+
+        /* Advanced Cooking */
+        #rhythm-bar {
+            width: 100%;
+            height: 26px;
+            background: #0a0711;
+            border-radius: 13px;
+            position: relative;
+            margin: 16px 0;
+            overflow: hidden;
+            border: 2px solid #57416b;
+        }
+
+        #rhythm-target {
+            position: absolute;
+            left: 65%;
+            width: 15%;
+            height: 100%;
+            background: linear-gradient(90deg, #1dd1a1, #10ac84);
+            box-shadow: 0 0 10px rgba(29, 209, 161, 0.7);
+        }
+
+        #rhythm-needle {
+            position: absolute;
+            left: 0%;
+            width: 6px;
+            height: 100%;
+            background: #ff4757;
+            box-shadow: 0 0 8px #ff4757;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <canvas id="gameCanvas" width="960" height="600"></canvas>
+
+        <div id="sound-toggle" onclick="toggleMute()">🔊</div>
+
+        <!-- Left sidebar selection maps -->
+        <div id="hud-sidebar-left">
+            <div style="font-family: 'Fredoka One', sans-serif; font-size: 9px; color:#ffd23f; margin-bottom:2px; text-shadow:0 1px 1px black;">🗺️ BIOMES:</div>
+            <div class="sidebar-tab active" id="biome-tab-1" onclick="selectBiome(1)">🌾 Steppes</div>
+            <div class="sidebar-tab" id="biome-tab-2" onclick="selectBiome(2)">❄️ Freezer</div>
+            <div class="sidebar-tab" id="biome-tab-3" onclick="selectBiome(3)">🔥 Kitchen</div>
+        </div>
+
+        <!-- Right side utility buttons -->
+        <div id="hud-sidebar-right">
+            <button class="btn-sidebar-right" id="btn-autoplay-toggle" onclick="toggleAutoplay()">🤖 AUTO: OFF</button>
+            <button class="btn-sidebar-right" onclick="openCodexModal()">📖 CODEX</button>
+            <button class="btn-sidebar-right" onclick="openQuestModal()">📜 QUESTS</button>
+        </div>
+
+        <div id="controls-guide">
+            <div>⚔️ <b>Dungeon:</b> Move [WASD] | Attack [Click/Space] | Dash [Shift] | Spell [R] | Swap Weapon [1-3]</div>
+            <div>🍲 <b>Bistro:</b> Stir Soup with Sliders | Tap Salad QTE Arrows | Serve Seated Tables!</div>
+        </div>
+
+        <!-- Hotbars -->
+        <div id="hud-weapons">
+            <div class="weapon-slot active" id="slot-1" onclick="selectWeapon(1)">🪓</div>
+            <div class="weapon-slot" id="slot-2" onclick="selectWeapon(2)">🏹</div>
+            <div class="weapon-slot" id="slot-3" onclick="selectWeapon(3)">🍥</div>
+        </div>
+
+        <!-- Top Status Bars -->
+        <div id="hud-top">
+            <div style="display: flex; gap: 8px; pointer-events: auto;">
+                <div class="hud-panel">
+                    <span class="stat-icon">❤️</span>
+                    <div class="progress-bar-container">
+                        <div id="hp-bar" class="progress-bar-fill"></div>
+                    </div>
+                </div>
+                <div class="hud-panel">
+                    <span class="stat-icon">🌟</span>
+                    <div class="progress-bar-container">
+                        <div id="rep-bar" class="progress-bar-fill" style="width: 0%;"></div>
+                    </div>
+                    <span id="rep-lvl">Lvl 1</span>
+                </div>
+                <div class="hud-panel" style="background: rgba(18, 30, 49, 0.95); border-color: #3498db;">
+                    <span class="stat-icon">⚡</span>
+                    <div class="progress-bar-container">
+                        <div id="cooldown-bar" class="progress-bar-fill" style="width: 100%;"></div>
+                    </div>
+                </div>
+                <div class="hud-panel">
+                    <span class="stat-icon">🪙</span>
+                    <span id="hud-gold">0</span>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 8px; pointer-events: auto;">
+                <div class="hud-panel" id="ingredients-panel" style="background: rgba(29, 66, 42, 0.95); border-color: #27ae60;">
+                    🍅<span id="count-tomato">0</span>
+                    🥦<span id="count-broccoli">0</span>
+                    🧄<span id="count-garlic">0</span>
+                </div>
+                <div class="hud-panel" id="dishes-panel" style="background: rgba(94, 28, 59, 0.95); border-color: #c0392b;">
+                    🍲<span id="count-soup">0</span>
+                    🥗<span id="count-salad">0</span>
+                    🧄🍞<span id="count-bread">0</span>
+                </div>
+                <div class="hud-panel" id="day-indicator" style="color: #ffd23f;">
+                    Day: 1
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN: Main Menu -->
+        <div id="menu-screen" class="overlay">
+            <h1 style="font-size: 72px; color: #ffd23f; margin-bottom: 5px; text-shadow: 0 6px #cf4b4b;">DUNGEON DELI</h1>
+            <p style="font-size: 22px; color: #ff9f43; margin-top: 0; font-family: 'Fredoka One', cursive; margin-bottom: 30px; letter-spacing: 1px;">MASTERPIECE COZY EDITION</p>
+            
+            <div style="background: rgba(30, 24, 41, 0.85); border: 2px solid #57416b; padding: 18px 30px; border-radius: 16px; margin-bottom: 30px; max-width: 650px; text-align: center; font-size: 14px; color: #b0a4c2; line-height: 1.6;">
+                🌾 <b>3 Dungeon Biomes:</b> Sizzling Steppes, Slippery Freezer, & Boiling Kitchen!<br>
+                🥗 <b>Chop & QTE Cooking:</b> Stir soup with sliders, chop salads with keyboard arrows, bake bread!<br>
+                🤖 <b>Full AI Autoplay Mode:</b> Click AUTOPLAY to let the chef explore, fight, gather, cook, and serve completely by themselves!
+            </div>
+            
+            <button class="btn btn-green" onclick="startGame()">OPEN BISTRO & RUN DUNGEONS</button>
+        </div>
+
+        <!-- SCREEN: Day Tally Over -->
+        <div id="tally-screen" class="overlay hidden">
+            <div class="tally-card">
+                <h1 style="color: #ffd23f; margin-bottom: 6px;">Day Tally over!</h1>
+                <p style="font-size: 14px; color: #b0a4c2; margin-top: 0; margin-bottom: 20px;" id="tally-day-num">Tavern Day Earnings</p>
+                
+                <div style="display: flex; flex-direction: column; gap: 10px; text-align: left; background: #120e18; padding: 16px; border-radius: 10px; margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between;"><span>Dishes Served:</span><b style="color: #1dd1a1;" id="tally-dishes">0</b></div>
+                    <div style="display: flex; justify-content: space-between;"><span>Gold Coins Earned:</span><b style="color: #ffd23f;" id="tally-gold">🪙 0</b></div>
+                    <div style="display: flex; justify-content: space-between;"><span>Reputation gained:</span><b style="color: #54a0ff;" id="tally-rep">🌟 0</b></div>
+                </div>
+
+                <button class="btn btn-green" style="width: 100%;" onclick="closeTallyScreen()">Begin Cozy Night Shift</button>
+            </div>
+        </div>
+
+        <!-- SCREEN: Game Over / Defeat -->
+        <div id="defeat-screen" class="overlay hidden">
+            <h1 style="font-size: 48px; color: #ff6b6b; margin-bottom: 10px;">Passed Out in Dungeon!</h1>
+            <p style="font-size: 18px; color: #b0a4c2; max-width: 500px; text-align: center; margin-bottom: 30px;">
+                Friendly foragers rescued you, taking <b>50% of your run's collected ingredients</b> as rescue fees.
+            </p>
+            <button class="btn btn-purple" onclick="closeDefeatScreen()">Return to Tavern</button>
+        </div>
+
+        <!-- MODAL: Cooking Rhythm & QTE -->
+        <div id="cooking-modal" class="hidden">
+            <h2 id="cook-title" style="color: #1dd1a1; margin-bottom: 8px;">Cooking Station</h2>
+            <div style="font-size: 13px; color: #b0a4c2; margin-bottom: 16px;" id="cook-tutorial">Cooking tutorial</div>
+            
+            <div id="rhythm-bar">
+                <div id="rhythm-target"></div>
+                <div id="rhythm-needle"></div>
+            </div>
+
+            <div id="salad-qte-container" class="hidden">
+                <div class="qte-key" id="qte-1">W</div>
+                <div class="qte-key" id="qte-2">A</div>
+                <div class="qte-key" id="qte-3">S</div>
+                <div class="qte-key" id="qte-4">D</div>
+            </div>
+
+            <button class="btn btn-green" id="btn-cook-trigger" style="width: 100%; font-size: 20px;" onclick="tryCookTap()">ACTION!</button>
+        </div>
+
+        <!-- MODAL: Blacksmith upgrades and Shop -->
+        <div id="shop-modal" class="modal hidden" style="width: 580px;">
+            <h2 style="color: #ffd23f; margin-bottom: 12px; text-align: center;">Blacksmith & Deco Boutique</h2>
+            
+            <div class="tab-bar">
+                <button class="tab-btn active" id="tab-btn-weapons" onclick="switchShopTab('weapons')">⚔️ WEAPONS</button>
+                <button class="tab-btn" id="tab-btn-bistro" onclick="switchShopTab('bistro')">🏪 BISTRO & STAFF</button>
+                <button class="tab-btn" id="tab-btn-deco" onclick="switchShopTab('deco')">🛋️ DECORATIONS</button>
+            </div>
+            
+            <div class="upgrade-container" id="weapons-tab">
+                <div class="upgrade-row">
+                    <div class="upgrade-info">
+                        <span class="upgrade-title">🪓 Cleaver Mastery</span>
+                        <span class="upgrade-desc">Increases Cleaver damage and earthquake area (+7)</span>
+                    </div>
+                    <button class="btn btn-green" id="btn-up-cleaver" style="font-size: 12px; padding: 4px 10px;" onclick="buyUpgrade('cleaver')">🪙 100</button>
+                </div>
+                <div class="upgrade-row">
+                    <div class="upgrade-info">
+                        <span class="upgrade-title">🏹 Pepper Bow Mastery</span>
+                        <span class="upgrade-desc">Increases bow damage and arrow speed (+3)</span>
+                    </div>
+                    <button class="btn btn-green" id="btn-up-bow" style="font-size: 12px; padding: 4px 10px;" onclick="buyUpgrade('bow')">🪙 120</button>
+                </div>
+                <div class="upgrade-row">
+                    <div class="upgrade-info">
+                        <span class="upgrade-title">🍥 Whisk Multi-Mastery</span>
+                        <span class="upgrade-desc">Increases spin speed and suction power (+2)</span>
+                    </div>
+                    <button class="btn btn-green" id="btn-up-whisk" style="font-size: 12px; padding: 4px 10px;" onclick="buyUpgrade('whisk')">🪙 130</button>
+                </div>
+                <div class="upgrade-row">
+                    <div class="upgrade-info">
+                        <span class="upgrade-title">🏃 Wind Carver Boots</span>
+                        <span class="upgrade-desc">Increases movement speeds globally by 15%</span>
+                    </div>
+                    <button class="btn btn-green" id="btn-up-speed" style="font-size: 12px; padding: 4px 10px;" onclick="buyUpgrade('speed')">🪙 150</button>
+                </div>
+            </div>
+
+            <div class="upgrade-container hidden" id="bistro-tab">
+                <div class="upgrade-row">
+                    <div class="upgrade-info">
+                        <span class="upgrade-title">⚡ Turbo Induction Stove</span>
+                        <span class="upgrade-desc">Slows down cooking needle slider speed by 30%</span>
+                    </div>
+                    <button class="btn btn-green" id="btn-up-stove" style="font-size: 12px; padding: 4px 10px;" onclick="buyUpgrade('stove')">🪙 120</button>
+                </div>
+                <div class="upgrade-row">
+                    <div class="upgrade-info">
+                        <span class="upgrade-title">🪑 Seating Expansions</span>
+                        <span class="upgrade-desc">Unlocks more tables to host concurrent customers</span>
+                    </div>
+                    <button class="btn btn-green" id="btn-up-tables" style="font-size: 12px; padding: 4px 10px;" onclick="buyUpgrade('tables')">🪙 200</button>
+                </div>
+                <div class="upgrade-row">
+                    <div class="upgrade-info">
+                        <span class="upgrade-title">👩‍🍳 Hire Suzi (Sous Chef)</span>
+                        <span class="upgrade-desc">Sits near kitchen and auto cooks soups from your pantry</span>
+                    </div>
+                    <button class="btn btn-green" id="btn-up-souschef" style="font-size: 12px; padding: 4px 10px;" onclick="buyUpgrade('souschef')">🪙 350</button>
+                </div>
+                <div class="upgrade-row">
+                    <div class="upgrade-info">
+                        <span class="upgrade-title">🧼 Vacuum Cleaner Slime</span>
+                        <span class="upgrade-desc">Sucks up empty plates and sweeps tip coins automatically</span>
+                    </div>
+                    <button class="btn btn-green" id="btn-up-cleaner" style="font-size: 12px; padding: 4px 10px;" onclick="buyUpgrade('cleaner')">🪙 400</button>
+                </div>
+            </div>
+
+            <div class="upgrade-container hidden" id="deco-tab">
+                <div class="upgrade-row">
+                    <div class="upgrade-info">
+                        <span class="upgrade-title">👑 Gilded Chandelier</span>
+                        <span class="upgrade-desc">Hangs in the center ceiling. Attracts food critics 25% more often</span>
+                    </div>
+                    <button class="btn btn-green" id="btn-up-chandelier" style="font-size: 12px; padding: 4px 10px;" onclick="buyUpgrade('chandelier')">🪙 250</button>
+                </div>
+                <div class="upgrade-row">
+                    <div class="upgrade-info">
+                        <span class="upgrade-title">🔥 Cozy Fireplace</span>
+                        <span class="upgrade-desc">Glows warmly. Increases all customers' patience by 30%</span>
+                    </div>
+                    <button class="btn btn-green" id="btn-up-fireplace" style="font-size: 12px; padding: 4px 10px;" onclick="buyUpgrade('fireplace')">🪙 300</button>
+                </div>
+                <div class="upgrade-row">
+                    <div class="upgrade-info">
+                        <span class="upgrade-title">🏆 Champion Gold Statue</span>
+                        <span class="upgrade-desc">Spawns a trophy. Increases all dining tips by 10%</span>
+                    </div>
+                    <button class="btn btn-green" id="btn-up-statue" style="font-size: 12px; padding: 4px 10px;" onclick="buyUpgrade('statue')">🪙 450</button>
+                </div>
+            </div>
+
+            <button class="btn btn-purple" style="width: 100%; font-size: 18px; margin-top: 16px;" onclick="closeShopModal()">Back to Bistro</button>
+        </div>
+
+        <!-- MODAL: CODEX BESTIARY -->
+        <div id="codex-modal" class="modal hidden" style="width: 500px; text-align: center;">
+            <h2 style="color: #ffd23f; margin-bottom: 12px;">📙 Culinary Bestiary Codex</h2>
+            <div style="background:#100b17; border: 1px solid #57416b; border-radius: 12px; padding: 16px; text-align: left; font-size:12px; color: #b0a4c2; line-height: 1.6; max-height: 280px; overflow-y: auto;">
+                <b style="color:#ff6b6b; font-size:14px;">🍅 Tomato Slime (Bouncing Jelly)</b><br>
+                <i>Bounces across the arena. Drops marinara paste. Weak to Whisk blades.</i><br><br>
+                
+                <b style="color:#27ae60; font-size:14px;">🥦 Boar-coli (Rampaging Boar)</b><br>
+                <i>Turns red and rocket charges in straight lines. Stuns itself on walls. Drops fresh fiber.</i><br><br>
+                
+                <b style="color:#fffae0; font-size:14px;">🧄 Vampire Garlic (Hovering Imp)</b><br>
+                <i>Fires noxious gas bulbs from a distance. Weak to Pepper Bows.</i><br><br>
+                
+                <b style="color:#e67e22; font-size:14px;">🧅 Giga Onion (The Dungeon Overlord)</b><br>
+                <i>Slams the ground producing massive seismic shockwave rings. Multi-phase boss!</i>
+            </div>
+            <button class="btn btn-purple" style="width: 100%; font-size: 16px; margin-top: 16px;" onclick="closeCodexModal()">Back to Bistro</button>
+        </div>
+
+        <!-- MODAL: QUEST LOG -->
+        <div id="quest-modal" class="modal hidden" style="width: 480px; text-align: center;">
+            <h2 style="color: #ffd23f; margin-bottom: 12px;">📜 Daily Culinary Quests</h2>
+            <div style="background:#100b17; border: 1px solid #57416b; border-radius: 12px; padding: 16px; text-align: left; font-size: 13px;">
+                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #2d1f3f; padding-bottom: 8px; margin-bottom: 8px;">
+                    <span>Slay 15 Tomato Slimes</span>
+                    <b style="color: #2ecc71;">Active (7/15)</b>
+                </div>
+                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #2d1f3f; padding-bottom: 8px; margin-bottom: 8px;">
+                    <span>Earn 1000g Tips in Bistro</span>
+                    <b style="color: #2ecc71;">Active (350/1000g)</b>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding-bottom: 8px;">
+                    <span>Perfect Stir Tomato Soup 3 Times</span>
+                    <b style="color: #2ecc71;">Active (1/3)</b>
+                </div>
+            </div>
+            <button class="btn btn-purple" style="width: 100%; font-size: 16px; margin-top: 16px;" onclick="closeQuestModal()">Back to Bistro</button>
+        </div>
+
+        <div id="toast-container"></div>
+    </div>
+
+    <script>
+        let canvas = null;
+        let ctx = null;
+
+        function initCanvas() {
+            if (!canvas) {
+                canvas = document.getElementById('gameCanvas');
+                if (canvas) {
+                    ctx = canvas.getContext('2d');
+                }
+            }
+        }
+
+        // --- SAFE STORAGE FALLBACK ---
+        let isStorageAvailable = false;
+        try {
+            localStorage.setItem('__test_storage__', '1');
+            localStorage.removeItem('__test_storage__');
+            isStorageAvailable = true;
+        } catch(e) {
+            isStorageAvailable = false;
+        }
+
+        function saveGame() {
+            if (!isStorageAvailable) return;
+            try {
+                const data = {
+                    gold: player.gold,
+                    reputation: player.reputation,
+                    repLevel: player.repLevel,
+                    upgrades: upgrades,
+                    upgradeCosts: upgradeCosts,
+                    inventory: player.inventory,
+                    dishes: player.dishes,
+                    tablesLocked: tablesList.map(t => t.locked)
+                };
+                localStorage.setItem('bistro_blade_save_state_v4', JSON.stringify(data));
+            } catch(err) {}
+        }
+
+        function loadGame() {
+            if (!isStorageAvailable) return;
+            try {
+                const raw = localStorage.getItem('bistro_blade_save_state_v4');
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                player.gold = data.gold;
+                player.reputation = data.reputation;
+                player.repLevel = data.repLevel;
+                Object.assign(upgrades, data.upgrades);
+                Object.assign(upgradeCosts, data.upgradeCosts);
+                Object.assign(player.inventory, data.inventory);
+                Object.assign(player.dishes, data.dishes);
+                if (data.tablesLocked) {
+                    data.tablesLocked.forEach((locked, i) => { if (tablesList[i]) tablesList[i].locked = locked; });
+                }
+
+                if (upgrades.souschef > 0) {
+                    staff.push({ type: 'souschef', x: 120, y: 180, timer: 300, bob: 0 });
+                }
+                if (upgrades.cleaner > 0) {
+                    staff.push({ type: 'cleaner', x: 480, y: 350, timer: 0, targetTable: null, bob: 0, skinColor: '#1dd1a1' });
+                }
+            } catch(e) {}
+        }
+
+        function triggerToast(text, type = 'normal') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            if (type === 'error') toast.style.background = '#e74c3c';
+            else if (type === 'success') toast.style.background = '#2ecc71';
+            else if (type === 'upgrade') {
+                toast.style.background = '#f1c40f';
+                toast.style.color = '#110e15';
+                toast.style.borderColor = '#d35400';
+            }
+            toast.innerText = text;
+            container.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 2000);
+        }
+
+        // --- AUTOPLAY MANAGER ---
+        let isAutoplay = false;
+        function toggleAutoplay() {
+            isAutoplay = !isAutoplay;
+            const btn = document.getElementById('btn-autoplay-toggle');
+            if (isAutoplay) {
+                btn.innerText = "🤖 AUTO: ON";
+                btn.classList.add('active');
+                triggerToast("Chef AI Autoplay mode active!", "success");
+            } else {
+                btn.innerText = "🤖 AUTO: OFF";
+                btn.classList.remove('active');
+                triggerToast("Chef AI Autoplay mode disabled", "normal");
+            }
+            initAudio();
+        }
+
+        // --- AUDIO CHIP SYNTH ---
+        let isMuted = false;
+        let audioCtx = null;
+        let sequencerInterval = null;
+        let musicStep = 0;
+
+        const TAVERN_PROG = [
+            [60, 64, 67, 72], 
+            [55, 59, 62, 67], 
+            [57, 60, 64, 69], 
+            [53, 57, 60, 65]  
+        ];
+        const DUNGEON_PROG = [
+            [57, 60, 64, 69], 
+            [53, 57, 60, 65], 
+            [55, 59, 62, 67], 
+            [52, 56, 59, 64]  
+        ];
+
+        function initAudio() {
+            if (!audioCtx) {
+                try {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    startMusicSequencer();
+                } catch(e) {
+                    console.warn("Audio Context blocked.");
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function startMusicSequencer() {
+            if (sequencerInterval) clearInterval(sequencerInterval);
+            sequencerInterval = setInterval(() => {
+                if (isMuted || !audioCtx || gameState === STATE.MENU) return;
+                const now = audioCtx.currentTime;
+                const isDungeon = (gameState === STATE.DUNGEON);
+
+                const currentSet = isDungeon ? DUNGEON_PROG : TAVERN_PROG;
+                const chordIdx = Math.floor(musicStep / 4) % currentSet.length;
+                const noteIdx = musicStep % 4;
+                const midiNote = currentSet[chordIdx][noteIdx];
+                const freq = Math.pow(2, (midiNote - 69) / 12) * 440;
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.type = isDungeon ? 'sawtooth' : 'triangle';
+                osc.frequency.setValueAtTime(isDungeon ? freq / 2 : freq, now);
+
+                const stepTime = isDungeon ? 0.16 : 0.24;
+                gain.gain.setValueAtTime(isDungeon ? 0.02 : 0.04, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + stepTime * 0.9);
+
+                osc.start(now);
+                osc.stop(now + stepTime * 0.9);
+
+                if (musicStep % 4 === 0) {
+                    const kick = audioCtx.createOscillator();
+                    const kickGain = audioCtx.createGain();
+                    kick.connect(kickGain);
+                    kickGain.connect(audioCtx.destination);
+                    kick.frequency.setValueAtTime(140, now);
+                    kick.frequency.exponentialRampToValueAtTime(28, now + 0.12);
+                    kickGain.gain.setValueAtTime(isDungeon ? 0.2 : 0.1, now);
+                    kickGain.gain.linearRampToValueAtTime(0.001, now + 0.12);
+                    kick.start(now);
+                    kick.stop(now + 0.13);
+                }
+
+                musicStep = (musicStep + 1) % 16;
+            }, 180);
+        }
+
+        function playSound(type) {
+            if (isMuted) return;
+            initAudio();
+            if (!audioCtx) return;
+            const dest = audioCtx.destination;
+
+            try {
+                switch(type) {
+                    case 'swing': {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain); gain.connect(dest);
+                        osc.frequency.setValueAtTime(450, audioCtx.currentTime);
+                        osc.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + 0.14);
+                        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.14);
+                        osc.start(); osc.stop(audioCtx.currentTime + 0.14);
+                        break;
+                    }
+                    case 'shoot': {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain); gain.connect(dest);
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                        osc.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.12);
+                        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+                        osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+                        break;
+                    }
+                    case 'hit': {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain); gain.connect(dest);
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                        osc.frequency.linearRampToValueAtTime(20, audioCtx.currentTime + 0.12);
+                        gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+                        osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+                        break;
+                    }
+                    case 'spell': {
+                        const now = audioCtx.currentTime;
+                        [330, 440, 554, 660, 880].forEach((freq, i) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.connect(gain); gain.connect(dest);
+                            osc.frequency.setValueAtTime(freq, now + i * 0.05);
+                            gain.gain.setValueAtTime(0.15, now + i * 0.05);
+                            gain.gain.linearRampToValueAtTime(0.001, now + i * 0.05 + 0.2);
+                            osc.start(now + i * 0.05); osc.stop(now + i * 0.05 + 0.2);
+                        });
+                        break;
+                    }
+                    case 'hurt': {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain); gain.connect(dest);
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(160, audioCtx.currentTime);
+                        osc.frequency.linearRampToValueAtTime(50, audioCtx.currentTime + 0.2);
+                        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                        osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+                        break;
+                    }
+                    case 'coin': {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain); gain.connect(dest);
+                        osc.frequency.setValueAtTime(659.25, audioCtx.currentTime);
+                        osc.frequency.setValueAtTime(987.77, audioCtx.currentTime + 0.07);
+                        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                        osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+                        break;
+                    }
+                    case 'cook': {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain); gain.connect(dest);
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(290, audioCtx.currentTime);
+                        osc.frequency.linearRampToValueAtTime(580, audioCtx.currentTime + 0.12);
+                        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+                        osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+                        break;
+                    }
+                    case 'perfect': {
+                        const now = audioCtx.currentTime;
+                        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.connect(gain); gain.connect(dest);
+                            osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+                            gain.gain.setValueAtTime(0.12, now + idx * 0.05);
+                            gain.gain.linearRampToValueAtTime(0.01, now + idx * 0.05 + 0.15);
+                            osc.start(now + idx * 0.05); osc.stop(now + idx * 0.05 + 0.15);
+                        });
+                        break;
+                    }
+                    case 'dash': {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain); gain.connect(dest);
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(80, audioCtx.currentTime);
+                        osc.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime + 0.14);
+                        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.14);
+                        osc.start(); osc.stop(audioCtx.currentTime + 0.14);
+                        break;
+                    }
+                    case 'upgrade': {
+                        const now = audioCtx.currentTime;
+                        [587.33, 739.99, 880, 1174.66].forEach((freq, idx) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.connect(gain); gain.connect(dest);
+                            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+                            gain.gain.setValueAtTime(0.12, now + idx * 0.06);
+                            gain.gain.linearRampToValueAtTime(0.01, now + idx * 0.06 + 0.2);
+                            osc.start(now + idx * 0.06); osc.stop(now + idx * 0.06 + 0.2);
+                        });
+                        break;
+                    }
+                }
+            } catch(e) {}
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.getElementById('sound-toggle').innerText = isMuted ? '🔇' : '🔊';
+            playSound('coin');
+        }
+
+        // --- ENGINE SYSTEMS ---
+        const STATE = { MENU: 'MENU', TAVERN: 'TAVERN', DUNGEON: 'DUNGEON', COOKING: 'COOKING', SHOP: 'SHOP', TALLY: 'TALLY' };
+        let gameState = STATE.MENU;
+
+        const BIOME = { STEPPES: 1, FREEZER: 2, KITCHEN: 3 };
+        let activeBiome = BIOME.STEPPES;
+
+        const player = {
+            x: 480, y: 350, radius: 20, baseSpeed: 4.8,
+            get speed() {
+                let val = this.baseSpeed * (1 + upgrades.speed * 0.15);
+                if (gameState === STATE.DUNGEON && activeBiome === BIOME.FREEZER) val *= 1.15;
+                return val;
+            },
+            hp: 120, maxHp: 120, gold: 150, reputation: 0, repLevel: 1,
+            activeWeapon: 1, ultimateCharge: 100, isSpellActive: false,
+            get cleaverDamage() { return 25 + upgrades.cleaver * 7; },
+            get cleaverRange() { return 50 + upgrades.cleaver * 5; },
+            get bowDamage() { return 10 + upgrades.bow * 3; },
+            get whiskDamage() { return 7 + upgrades.whisk * 2; }, get range() { return 40; },
+            angle: 0, isMoving: false, dashCooldown: 0, isDashing: false, dashDuration: 0, dashVelocity: { x: 0, y: 0 },
+            bobbleTimer: 0, swingTimer: 0, swingAngle: 0, swingSide: 1, hitFlash: 0,
+            inventory: { tomato: 6, broccoli: 4, garlic: 2 },
+            dishes: { soup: 2, salad: 1, bread: 0 }
+        };
+
+        const upgrades = {
+            cleaver: 0, bow: 0, whisk: 0, speed: 0,
+            stove: 0, tables: 0, souschef: 0, cleaner: 0,
+            chandelier: 0, fireplace: 0, statue: 0
+        };
+
+        const upgradeCosts = {
+            cleaver: 100, bow: 120, whisk: 130, speed: 150,
+            stove: 120, tables: 200, souschef: 350, cleaner: 400,
+            chandelier: 250, fireplace: 300, statue: 450
+        };
+
+        // Entities arrays
+        let enemies = [], projectiles = [], drops = [], customers = [], staff = [], floatingTexts = [], particles = [], traps = [];
+
+        // Static bounds
+        const tablesList = [
+            { id: 1, x: 350, y: 400, occupiedBy: null, hover: false, locked: false },
+            { id: 2, x: 610, y: 400, occupiedBy: null, hover: false, locked: false },
+            { id: 3, x: 350, y: 500, locked: true, hover: false },
+            { id: 4, x: 610, y: 500, locked: true, hover: false }
+        ];
+
+        const dungeonPortal = { x: 480, y: 150, radius: 45, pulse: 0 };
+        const stoveStation = { x: 180, y: 180, width: 80, height: 80, hover: false };
+        const forgeStation = { x: 780, y: 180, width: 80, height: 80, hover: false };
+
+        let wave = 1, spawnedWave = false, bossSpawned = false;
+        let activeRecipe = '', rhythmNeedle = 0, rhythmDir = 1, rhythmSpeedMultiplier = 1;
+        let qteSequence = [], qteIndex = 0;
+        let dayNumber = 1, dayTimer = 0, dailyServed = 0, dailyGold = 0, dailyRep = 0;
+
+        function startGame() {
+            document.getElementById('menu-screen').classList.add('hidden');
+            gameState = STATE.TAVERN;
+            loadGame();
+            initAudio();
+            playSound('perfect');
+            updateHud();
+            spawnCustomer();
+        }
+
+        function openShopModal() {
+            gameState = STATE.SHOP;
+            document.getElementById('shop-modal').classList.remove('hidden');
+            playSound('coin');
+            updateHud();
+        }
+
+        function closeShopModal() {
+            document.getElementById('shop-modal').classList.add('hidden');
+            gameState = STATE.TAVERN;
+            playSound('pop');
+            saveGame();
+            updateHud();
+        }
+
+        function switchShopTab(tab) {
+            const tabs = ['weapons', 'bistro', 'deco'];
+            tabs.forEach(t => {
+                document.getElementById(`${t}-tab`).classList.add('hidden');
+                document.getElementById(`tab-btn-${t}`).classList.remove('active');
+            });
+            document.getElementById(`${tab}-tab`).classList.remove('hidden');
+            document.getElementById(`tab-btn-${tab}`).classList.add('active');
+            playSound('pop');
+        }
+
+        function selectWeapon(id) {
+            player.activeWeapon = id;
+            const slots = [1, 2, 3];
+            slots.forEach(s => {
+                document.getElementById(`slot-${s}`).classList.remove('active');
+            });
+            document.getElementById(`slot-${id}`).classList.add('active');
+            playSound('pop');
+            updateHud();
+        }
+
+        function selectBiome(id) {
+            activeBiome = id;
+            const biomes = [1, 2, 3];
+            biomes.forEach(b => {
+                document.getElementById(`biome-tab-${b}`).classList.remove('active');
+            });
+            document.getElementById(`biome-tab-${id}`).classList.add('active');
+            playSound('coin');
+            triggerToast(`Biome Selected: ${id === 1 ? '🌾 Sizzling Steppes' : id === 2 ? '❄️ Frozen Freezer' : '🔥 Volcanic Kitchen'}`, 'success');
+        }
+
+        function openCodexModal() {
+            initAudio();
+            document.getElementById('codex-modal').classList.remove('hidden');
+            playSound('pop');
+        }
+
+        // Close Codex function definition
+        function closeCodexModal() {
+            document.getElementById('codex-modal').classList.add('hidden');
+            playSound('pop');
+        }
+
+        function openQuestModal() {
+            initAudio();
+            document.getElementById('quest-modal').classList.remove('hidden');
+            playSound('pop');
+        }
+
+        function closeQuestModal() {
+            document.getElementById('quest-modal').classList.add('hidden');
+            playSound('pop');
+        }
+
+        function buyUpgrade(type) {
+            const cost = upgradeCosts[type];
+            if (player.gold >= cost) {
+                player.gold -= cost;
+                upgrades[type]++;
+                upgradeCosts[type] = Math.round(cost * 1.6);
+
+                if (type === 'tables') {
+                    if (upgrades.tables === 1) tablesList[2].locked = false;
+                    if (upgrades.tables === 2) tablesList[3].locked = false;
+                }
+                if (type === 'souschef') staff.push({ type: 'souschef', x: 120, y: 180, timer: 300, bob: 0 });
+                if (type === 'cleaner') staff.push({ type: 'cleaner', x: 480, y: 350, timer: 0, targetTable: null, bob: 0, skinColor: '#1dd1a1' });
+
+                playSound('upgrade');
+                triggerToast(`Upgrade Unlocked!`, 'upgrade');
+                saveGame();
+                updateHud();
+            } else {
+                playSound('hurt');
+                triggerToast('Missing Gold Coins!', 'error');
+            }
+        }
+
+        function gainReputation(amount) {
+            player.reputation += amount;
+            dailyRep += amount;
+            const req = player.repLevel * 250;
+            if (player.reputation >= req) {
+                player.reputation -= req;
+                player.repLevel++;
+                player.maxHp += 15; player.hp = player.maxHp;
+                playSound('upgrade');
+                triggerToast(`👑 Reputation level up! Level ${player.repLevel}`, 'success');
+                spawnConfetti(player.x, player.y, '#ffd23f', 30);
+            }
+            updateHud();
+        }
+
+        function enterDungeon() {
+            gameState = STATE.DUNGEON;
+            player.x = 480; player.y = 500;
+            player.hp = player.maxHp;
+            player.ultimateCharge = 100;
+
+            enemies = []; projectiles = []; drops = []; particles = []; traps = [];
+            wave = 1; spawnedWave = false; bossSpawned = false;
+
+            if (activeBiome === BIOME.STEPPES) {
+                traps.push({ type: 'spike', x: 250, y: 250, timer: 0, active: false });
+                traps.push({ type: 'spike', x: 710, y: 250, timer: 90, active: false });
+            } else if (activeBiome === BIOME.FREEZER) {
+                traps.push({ type: 'ice_patch', x: 480, y: 300, size: 100 });
+                traps.push({ type: 'snow_fall', x: 300, y: 200, timer: 0 });
+            } else if (activeBiome === BIOME.KITCHEN) {
+                traps.push({ type: 'conveyor', x: 480, y: 280, width: 220, height: 40, dir: 1 });
+                traps.push({ type: 'geyser', x: 480, y: 380, timer: 0, state: 'idle' });
+            }
+
+            document.getElementById('day-indicator').innerText = "Dungeon Run";
+            document.getElementById('day-indicator').style.color = "#ff6b6b";
+            playSound('spell');
+            updateHud();
+        }
+
+        function returnToTavern() {
+            gameState = STATE.TAVERN;
+            player.x = 480; player.y = 350;
+            customers = [];
+            tablesList.forEach(t => t.occupiedBy = null);
+            spawnCustomer();
+
+            document.getElementById('day-indicator').innerText = `Tavern Day: ${dayNumber}`;
+            document.getElementById('day-indicator').style.color = "#ffd23f";
+            playSound('perfect');
+            saveGame();
+            updateHud();
+        }
+
+        function closeDefeatScreen() {
+            document.getElementById('defeat-screen').classList.add('hidden');
+            returnToTavern();
+        }
+
+        function runDayEndTally() {
+            gameState = STATE.TALLY;
+            document.getElementById('tally-screen').classList.remove('hidden');
+            document.getElementById('tally-day-num').innerText = `Day ${dayNumber} Earnings Report`;
+            document.getElementById('tally-dishes').innerText = dailyServed;
+            document.getElementById('tally-gold').innerText = `🪙 ${dailyGold}`;
+            document.getElementById('tally-rep').innerText = `🌟 ${dailyRep}`;
+            playSound('perfect');
+        }
+
+        function closeTallyScreen() {
+            document.getElementById('tally-screen').classList.add('hidden');
+            gameState = STATE.TAVERN;
+            dayNumber++; dayTimer = 0;
+            dailyServed = 0; dailyGold = 0; dailyRep = 0;
+
+            document.getElementById('day-indicator').innerText = `Tavern Day: ${dayNumber}`;
+            playSound('pop');
+            saveGame();
+        }
+
+        function openCooking(dishType) {
+            activeRecipe = dishType;
+            gameState = STATE.COOKING;
+            rhythmNeedle = 0; rhythmDir = 1;
+            rhythmSpeedMultiplier = 1 / (1 + upgrades.stove * 0.4);
+
+            document.getElementById('cooking-modal').classList.remove('hidden');
+            document.getElementById('cook-title').innerText = `Cooking: ${dishType === 'soup' ? 'Tomato Soup' : dishType === 'salad' ? 'Broccoli Salad' : 'Garlic Bread'}`;
+
+            document.getElementById('rhythm-bar').classList.add('hidden');
+            document.getElementById('salad-qte-container').classList.add('hidden');
+
+            if (dishType === 'soup' || dishType === 'bread') {
+                document.getElementById('rhythm-bar').classList.remove('hidden');
+                document.getElementById('cook-tutorial').innerText = "Stir the pot! Press Space inside the green zone!";
+            } else if (dishType === 'salad') {
+                document.getElementById('salad-qte-container').classList.remove('hidden');
+                document.getElementById('cook-tutorial').innerText = "Quickly type arrows W-A-S-D in order to chop!";
+                generateSaladQTE();
+            }
+            playSound('pop');
+        }
+
+        function generateSaladQTE() {
+            const pool = ['W', 'A', 'S', 'D'];
+            qteSequence = [];
+            for (let i = 0; i < 4; i++) qteSequence.push(pool[Math.floor(Math.random() * pool.length)]);
+            qteIndex = 0;
+            updateQTEVisuals();
+        }
+
+        function updateQTEVisuals() {
+            for (let i = 1; i <= 4; i++) {
+                const el = document.getElementById(`qte-${i}`);
+                el.innerText = qteSequence[i-1] || '';
+                el.classList.remove('active');
+                if (i <= qteIndex) el.classList.add('active');
+            }
+        }
+
+        function checkQTEKeyPress(key) {
+            if (qteSequence[qteIndex] === key) {
+                qteIndex++;
+                playSound('pop');
+                updateQTEVisuals();
+
+                if (qteIndex >= 4) {
+                    player.dishes.salad += 2;
+                    playSound('perfect');
+                    document.getElementById('cooking-modal').classList.add('hidden');
+                    gameState = STATE.TAVERN;
+                    updateHud();
+                }
+            } else {
+                playSound('hurt');
+                generateSaladQTE();
+            }
+        }
+
+        function tryCookTap() {
+            if (gameState !== STATE.COOKING) return;
+            const isPerfect = rhythmNeedle >= 65 && rhythmNeedle <= 80;
+
+            if (activeRecipe === 'soup') {
+                if (player.inventory.tomato >= 2) {
+                    player.inventory.tomato -= 2;
+                    player.dishes.soup += isPerfect ? 2 : 1;
+                    playSound(isPerfect ? 'perfect' : 'cook');
+                }
+            } else if (activeRecipe === 'bread') {
+                if (player.inventory.garlic >= 1 && player.inventory.tomato >= 1) {
+                    player.inventory.garlic--; player.inventory.tomato--;
+                    player.dishes.bread += isPerfect ? 2 : 1;
+                    playSound(isPerfect ? 'perfect' : 'cook');
+                }
+            }
+
+            document.getElementById('cooking-modal').classList.add('hidden');
+            gameState = STATE.TAVERN;
+            updateHud();
+        }
+
+        function triggerDash() {
+            playSound('dash');
+            player.isDashing = true;
+            player.dashDuration = 10;
+            player.dashCooldown = 35;
+
+            let dx = 0, dy = 0;
+            if (keys['KeyW'] || keys['ArrowUp']) dy = -1;
+            if (keys['KeyS'] || keys['ArrowDown']) dy = 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) dx = -1;
+            if (keys['KeyD'] || keys['ArrowRight']) dx = 1;
+
+            if (dx === 0 && dy === 0) {
+                dx = Math.cos(player.angle); dy = Math.sin(player.angle);
+            }
+
+            const len = Math.sqrt(dx*dx + dy*dy) || 0.1;
+            player.dashVelocity = {
+                x: (dx / len) * player.speed * 2.8,
+                y: (dy / len) * player.speed * 2.8
+            };
+        }
+
+        function triggerSpell() {
+            if (gameState !== STATE.DUNGEON || player.ultimateCharge < 100) return;
+            playSound('spell');
+            player.ultimateCharge = 0;
+
+            if (player.activeWeapon === 1) {
+                spawnConfetti(player.x, player.y, '#e74c3c', 30);
+                enemies.forEach(e => {
+                    const d = Math.sqrt((player.x - e.x)**2 + (player.y - e.y)**2);
+                    if (d < 180) { e.hp -= 45; e.hitFlash = 35; e.vx += (e.x - player.x)*0.2; }
+                });
+            } else if (player.activeWeapon === 2) {
+                for (let i = -2; i <= 2; i++) {
+                    projectiles.push({
+                        x: player.x, y: player.y,
+                        vx: Math.cos(player.angle + i*0.25)*8.5, vy: Math.sin(player.angle + i*0.25)*8.5,
+                        radius: 10, color: '#ff4757', isPlayerProj: true, isFiery: true, damage: player.bowDamage*2.2
+                    });
+                }
+            } else if (player.activeWeapon === 3) {
+                player.isSpellActive = true;
+                let ticks = 120;
+                const vi = setInterval(() => {
+                    if (gameState !== STATE.DUNGEON || ticks <= 0) { clearInterval(vi); player.isSpellActive = false; return; }
+                    ticks--;
+                    enemies.forEach(e => {
+                        const edx = player.x - e.x, edy = player.y - e.y, edist = Math.sqrt(edx*edx+edy*edy) || 0.1;
+                        if (edist < 180) {
+                            e.x += (edx / edist)*3; e.y += (edy / edist)*3;
+                            if (ticks % 10 === 0) { e.hp -= 3; e.hitFlash = 4; }
+                        }
+                    });
+                }, 30);
+            }
+        }
+
+        function playerAttack() {
+            if (player.swingTimer > 0) return;
+
+            if (player.activeWeapon === 1) {
+                playSound('swing');
+                player.swingTimer = 16;
+                player.swingSide = -player.swingSide;
+                player.swingAngle = player.angle - (Math.PI/2.5)*player.swingSide;
+
+                enemies.forEach(e => {
+                    const dist = Math.sqrt((e.x - player.x)**2 + (e.y - player.y)**2);
+                    if (dist <= player.cleaverRange + e.radius) {
+                        e.hp -= player.cleaverDamage; e.hitFlash = 12;
+                        e.vx += Math.cos(player.angle)*11; e.vy += Math.sin(player.angle)*11;
+                        playSound('hit');
+                        spawnDungeonParticles(e.x, e.y, e.themeColor, 12);
+                    }
+                });
+            } else if (player.activeWeapon === 2) {
+                playSound('shoot'); player.swingTimer = 18;
+                projectiles.push({
+                    x: player.x, y: player.y,
+                    vx: Math.cos(player.angle)*7.5, vy: Math.sin(player.angle)*7.5,
+                    radius: 7, color: '#e74c3c', isPlayerProj: true, damage: player.bowDamage
+                });
+            } else if (player.activeWeapon === 3) {
+                playSound('swing'); player.swingTimer = 8;
+                enemies.forEach(e => {
+                    const dist = Math.sqrt((player.x - e.x)**2 + (player.y - e.y)**2);
+                    if (dist < 85 + e.radius) {
+                        e.hp -= player.whiskDamage; e.hitFlash = 6;
+                        playSound('hit');
+                    }
+                });
+            }
+        }
+
+        function spawnCustomer() {
+            const table = tablesList.find(t => !t.locked && !t.occupiedBy);
+            if (!table) return;
+
+            const list = ['soup', 'salad', 'bread'];
+            const dish = list[Math.floor(Math.random() * list.length)];
+            const r = Math.random();
+            let arch = 'regular', dec = '', col = `hsl(${Math.random()*360}, 75%, 65%)`;
+
+            if (r < (upgrades.chandelier > 0 ? 0.4 : 0.15) && player.repLevel >= 2) {
+                arch = 'critic'; dec = '🎩'; col = '#dfe4ea';
+            } else if (r > 0.85) {
+                arch = 'glutton'; dec = '🍩'; col = '#ff7f50';
+            } else if (r > 0.70 && r <= 0.85) {
+                arch = 'imp'; dec = '⚡'; col = '#ff4757';
+            }
+
+            const cust = {
+                id: Math.random(), x: 480, y: 650, targetTable: table, dish: dish, state: 'walking_in',
+                bob: Math.random()*100, eatProgress: 0, frustration: 0, skinColor: col, archetype: arch,
+                headDeco: dec, orderCount: arch === 'glutton' ? 2 : 1
+            };
+            table.occupiedBy = cust;
+            customers.push(cust);
+        }
+
+        function spawnEnemy(type) {
+            let x = Math.random() > 0.5 ? 80 : 880, y = Math.random()*400+100;
+            let e = {
+                type: type, x: x, y: y, vx: 0, vy: 0, radius: 18,
+                maxHp: 35 + wave*5, hp: 35 + wave*5, speed: 1.8 + wave*0.1, hitFlash: 0,
+                jumpTimer: 0, jumpHeight: 0, themeColor: '#ff6b6b'
+            };
+
+            if (activeBiome === BIOME.FREEZER) { e.themeColor = '#54a0ff'; e.speed *= 0.85; }
+            else if (activeBiome === BIOME.KITCHEN) { e.themeColor = '#ff4757'; e.maxHp *= 1.25; e.hp = e.maxHp; }
+
+            if (type === 'broccoli') {
+                e.radius = 24; e.maxHp = 65+wave*8; e.hp = e.maxHp; e.speed = 1.0; e.chargeCooldown = 70;
+            } else if (type === 'garlic') {
+                e.radius = 16; e.maxHp = 25+wave*4; e.hp = e.maxHp; e.speed = 1.5; e.shootCooldown = 95;
+            } else if (type === 'boss') {
+                e.radius = 50; e.maxHp = 400 + wave*100; e.hp = e.maxHp; e.speed = 0.8; e.slamCooldown = 130; e.themeColor = '#e67e22';
+            }
+            enemies.push(e);
+        }
+
+        function update() {
+            if (gameState === STATE.MENU) return;
+
+            if (gameState === STATE.COOKING) {
+                rhythmNeedle += 2.5 * rhythmDir * rhythmSpeedMultiplier;
+                if (rhythmNeedle >= 100) { rhythmNeedle = 100; rhythmDir = -1; }
+                if (rhythmNeedle <= 0) { rhythmNeedle = 0; rhythmDir = 1; }
+                document.getElementById('rhythm-needle').style.left = `${rhythmNeedle}%`;
+
+                if (isAutoplay) {
+                    if (activeRecipe === 'salad') checkQTEKeyPress(qteSequence[qteIndex]);
+                    else if (rhythmNeedle >= 67 && rhythmNeedle <= 78) tryCookTap();
+                }
+                return;
+            }
+
+            if (gameState === STATE.SHOP) {
+                if (isAutoplay) closeShopModal();
+                return;
+            }
+            if (gameState === STATE.TALLY) {
+                if (isAutoplay) closeTallyScreen();
+                return;
+            }
+
+            if (gameState === STATE.TAVERN) {
+                dayTimer++;
+                if (dayTimer >= 1200) { runDayEndTally(); return; }
+            }
+
+            player.bobbleTimer += 0.22;
+            dungeonPortal.pulse += 0.055;
+
+            if (player.ultimateCharge < 100) {
+                player.ultimateCharge = Math.min(100, player.ultimateCharge + 0.15);
+                updateHud();
+            }
+
+            // Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i]; p.x += p.vx; p.y += p.vy; p.life--;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Text
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i]; ft.y -= 1.3; ft.life--;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            // Staff
+            staff.forEach(s => {
+                s.bob += 0.15;
+                if (s.type === 'souschef') {
+                    s.timer--;
+                    if (s.timer <= 0) {
+                        s.timer = 280;
+                        if (player.inventory.tomato >= 2) {
+                            player.inventory.tomato -= 2; player.dishes.soup++;
+                            playSound('cook'); updateHud();
+                        }
+                    }
+                } else if (s.type === 'cleaner') {
+                    if (!s.targetTable) {
+                        const t = tablesList.find(tb => !tb.locked && tb.occupiedBy && tb.occupiedBy.state === 'walking_out');
+                        if (t) s.targetTable = t;
+                    } else {
+                        const dx = s.targetTable.x - s.x, dy = s.targetTable.y - s.y, dist = Math.sqrt(dx*dx+dy*dy) || 0.1;
+                        if (dist > 15) { s.x += (dx/dist)*2.8; s.y += (dy/dist)*2.8; }
+                        else s.targetTable = null;
+                    }
+                }
+            });
+
+            // --- AI CONTROLLER DECISION MAKING PATHS ---
+            let moveX = 0, moveY = 0;
+
+            if (isAutoplay) {
+                if (gameState === STATE.TAVERN) {
+                    let tx = 480, ty = 350;
+                    const wait = customers.find(c => c.state === 'sitting' && player.dishes[c.dish] > 0);
+                    const raw = (player.inventory.tomato >= 2 || player.inventory.broccoli >= 2);
+
+                    if (wait) {
+                        tx = wait.targetTable.x; ty = wait.targetTable.y;
+                        if (Math.sqrt((player.x - tx)**2 + (player.y - ty)**2) < 55) {
+                            player.dishes[wait.dish]--; wait.state = 'eating'; wait.eatProgress = 0;
+                            playSound('cook'); updateHud();
+                        }
+                    } else if (raw && player.dishes.soup < 2) {
+                        tx = stoveStation.x + 40; ty = stoveStation.y + 40;
+                        if (Math.sqrt((player.x - tx)**2 + (player.y - ty)**2) < 60) {
+                            if (player.inventory.broccoli >= 2) openCooking('salad');
+                            else if (player.inventory.tomato >= 2) openCooking('soup');
+                        }
+                    } else {
+                        tx = dungeonPortal.x; ty = dungeonPortal.y;
+                    }
+
+                    const dx = tx - player.x, dy = ty - player.y, dist = Math.sqrt(dx*dx+dy*dy) || 0.1;
+                    if (dist > 5) { moveX = dx/dist; moveY = dy/dist; }
+
+                } else if (gameState === STATE.DUNGEON) {
+                    let tx = 480, ty = 300;
+                    if ((player.hp < 30 || enemies.length === 0) && wave > 1) {
+                        tx = 480; ty = 300;
+                    } else if (enemies.length > 0) {
+                        const closest = enemies.reduce((prev, curr) => {
+                            const d1 = Math.sqrt((player.x - prev.x)**2 + (player.y - prev.y)**2);
+                            const d2 = Math.sqrt((player.x - curr.x)**2 + (player.y - curr.y)**2);
+                            return d1 < d2 ? prev : curr;
+                        });
+
+                        tx = closest.x; ty = closest.y;
+                        if (Math.sqrt((player.x - tx)**2 + (player.y - ty)**2) < player.range + closest.radius) {
+                            playerAttack();
+                        }
+                        if (player.ultimateCharge === 100) triggerSpell();
+                    } else if (drops.length > 0) {
+                        tx = drops[0].x; ty = drops[0].y;
+                    }
+
+                    const dx = tx - player.x, dy = ty - player.y, dist = Math.sqrt(dx*dx+dy*dy) || 0.1;
+                    if (dist > 5) { moveX = dx/dist; moveY = dy/dist; }
+                }
+            } else {
+                if (keys['KeyW'] || keys['ArrowUp']) moveY = -1;
+                if (keys['KeyS'] || keys['ArrowDown']) moveY = 1;
+                if (keys['KeyA'] || keys['ArrowLeft']) moveX = -1;
+                if (keys['KeyD'] || keys['ArrowRight']) moveX = 1;
+            }
+
+            if (player.isDashing) {
+                player.x += player.dashVelocity.x; player.y += player.dashVelocity.y;
+                player.dashDuration--; if (player.dashDuration <= 0) player.isDashing = false;
+            } else {
+                if (moveX !== 0 || moveY !== 0) {
+                    player.isMoving = true;
+                    const len = Math.sqrt(moveX*moveX + moveY*moveY) || 0.1;
+                    let sp = player.speed;
+                    if (gameState === STATE.DUNGEON && activeBiome === BIOME.FREEZER) sp *= 0.82;
+                    player.x += (moveX/len)*sp; player.y += (moveY/len)*sp;
+                    player.angle = Math.atan2(moveY, moveX);
+                } else {
+                    player.isMoving = false;
+                }
+            }
+
+            // Tavern Collide
+            if (gameState === STATE.TAVERN) {
+                player.x = Math.max(50, Math.min(910, player.x));
+                player.y = Math.max(120, Math.min(550, player.y));
+
+                stoveStation.hover = (player.x > stoveStation.x - 60 && player.x < stoveStation.x + 140 && player.y > stoveStation.y - 60 && player.y < stoveStation.y + 140);
+                forgeStation.hover = (player.x > forgeStation.x - 140 && player.x < forgeStation.x + 60 && player.y > forgeStation.y - 60 && player.y < forgeStation.y + 140);
+
+                tablesList.forEach(t => {
+                    if (!t.locked) t.hover = (Math.sqrt((player.x - t.x)**2 + (player.y - t.y)**2) < 55);
+                });
+
+                if (Math.sqrt((player.x - dungeonPortal.x)**2 + (player.y - dungeonPortal.y)**2) < dungeonPortal.radius) enterDungeon();
+
+                // COUPLING BACKWARDS LOOP TO PREVENT SPLICE OUT OF BOUNDS DISRUPTS
+                for (let i = customers.length - 1; i >= 0; i--) {
+                    const cust = customers[i];
+                    cust.bob += 0.12;
+
+                    if (cust.state === 'walking_in') {
+                        const dx = cust.targetTable.x - cust.x, dy = cust.targetTable.y - cust.y, dist = Math.sqrt(dx*dx+dy*dy) || 0.1;
+                        if (dist > 8) { cust.x += (dx/dist)*2; cust.y += (dy/dist)*2; }
+                        else cust.state = 'sitting';
+                    } else if (cust.state === 'sitting') {
+                        let mult = upgrades.fireplace > 0 ? 0.7 : 1.0;
+                        cust.frustration += 0.0007 * mult;
+                        if (cust.frustration >= 1.0) {
+                            cust.state = 'walking_out'; cust.targetTable.occupiedBy = null;
+                            gainReputation(-40);
+                        }
+                    } else if (cust.state === 'eating') {
+                        cust.eatProgress += 0.006;
+                        if (cust.eatProgress >= 1.0) {
+                            if (cust.archetype === 'glutton' && cust.orderCount > 1) {
+                                cust.orderCount--; cust.state = 'sitting'; cust.eatProgress = 0;
+                            } else {
+                                cust.state = 'walking_out'; cust.targetTable.occupiedBy = null;
+                                let base = cust.dish === 'soup' ? 45 : cust.dish === 'salad' ? 65 : 85;
+                                if (cust.archetype === 'critic') base *= 3.0;
+
+                                let tip = Math.round(base * (1 - cust.frustration)*0.6);
+                                let total = base + tip;
+                                if (upgrades.statue > 0) total = Math.round(total * 1.1);
+
+                                player.gold += total; dailyGold += total; dailyServed++;
+                                playSound('coin');
+                                spawnConfetti(cust.x, cust.y, '#ffd23f', 12);
+                                gainReputation(cust.archetype === 'critic' ? 120 : 40);
+                                updateHud();
+                                if (Math.random() < 0.8) setTimeout(spawnCustomer, 2500);
+                            }
+                        }
+                    } else if (cust.state === 'walking_out') {
+                        const dx = 480 - cust.x, dy = 650 - cust.y, dist = Math.sqrt(dx*dx+dy*dy) || 0.1;
+                        if (dist > 8) { cust.x += (dx/dist)*2.5; cust.y += (dy/dist)*2.5; }
+                        else {
+                            customers.splice(i, 1);
+                        }
+                    }
+                }
+
+                if (customers.length < 3 && Math.random() < 0.0035) spawnCustomer();
+
+            } else if (gameState === STATE.DUNGEON) {
+                player.x = Math.max(80, Math.min(880, player.x));
+                player.y = Math.max(90, Math.min(530, player.y));
+
+                // Traps loop
+                traps.forEach(trap => {
+                    trap.timer++;
+                    if (trap.type === 'spike') {
+                        if (trap.timer % 120 === 0) {
+                            trap.active = !trap.active;
+                            if (trap.active) {
+                                playSound('hit');
+                                if (Math.sqrt((player.x - trap.x)**2 + (player.y - trap.y)**2) < 30 && !player.isDashing) damagePlayer(15);
+                            }
+                        }
+                    } else if (trap.type === 'geyser') {
+                        const step = trap.timer % 240;
+                        if (step < 120) trap.state = 'idle';
+                        else if (step >= 120 && step < 180) {
+                            trap.state = 'boiling';
+                        } else {
+                            trap.state = 'erupting';
+                            const pDist = Math.sqrt((player.x - trap.x)**2 + (player.y - trap.y)**2);
+                            if (pDist < 60 && !player.isDashing) damagePlayer(1);
+                        }
+                    } else if (trap.type === 'snow_fall') {
+                        if (trap.timer % 150 === 0) {
+                            playSound('hit');
+                            const pDist = Math.sqrt((player.x - trap.x)**2 + (player.y - trap.y)**2);
+                            if (pDist < 60 && !player.isDashing) {
+                                damagePlayer(12);
+                                triggerToast("⚠️ FROZEN! Movement Slowed!", "error");
+                            }
+                        }
+                    }
+                });
+
+                if (!spawnedWave) {
+                    spawnedWave = true;
+                    const c = 4 + wave*2;
+                    for (let i = 0; i < c; i++) {
+                        const r = Math.random();
+                        if (wave === 1) spawnEnemy('tomato');
+                        else spawnEnemy(r > 0.45 ? 'tomato' : 'broccoli');
+                    }
+                    if (wave === 4 && !bossSpawned) { bossSpawned = true; spawnEnemy('boss'); }
+                }
+
+                if (enemies.length === 0 && spawnedWave) { wave++; spawnedWave = false; }
+
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    const e = enemies[i]; if (e.hitFlash > 0) e.hitFlash--;
+                    if (e.hp <= 0) { spawnDungeonDrops(e.x, e.y, e.type); enemies.splice(i, 1); playSound('pop'); continue; }
+
+                    const edx = player.x - e.x, edy = player.y - e.y, edist = Math.sqrt(edx*edx+edy*edy) || 0.1;
+                    e.vx *= (activeBiome === BIOME.FREEZER) ? 0.94 : 0.85;
+                    e.vy *= (activeBiome === BIOME.FREEZER) ? 0.94 : 0.85;
+                    e.x += e.vx; e.y += e.vy;
+
+                    if (e.type === 'tomato') {
+                        e.jumpTimer += 0.055;
+                        if (e.jumpTimer > Math.PI) {
+                            e.jumpTimer = 0; 
+                            e.vx += (edx/edist)*2.8*e.speed; e.vy += (edy/edist)*2.8*e.speed;
+                        }
+                        e.jumpHeight = Math.abs(Math.sin(e.jumpTimer))*26;
+                        if (edist < player.radius + e.radius && !player.isDashing) {
+                            if (e.jumpHeight < 10) { damagePlayer(12); e.vx -= (edx/edist)*12; }
+                        }
+                    } else if (e.type === 'broccoli') {
+                        e.x += (edx/edist)*e.speed; e.y += (edy/edist)*e.speed;
+                        if (edist < player.radius + e.radius && !player.isDashing) damagePlayer(20);
+                    } else if (e.type === 'garlic') {
+                        e.shootCooldown = e.shootCooldown || 95;
+                        e.shootCooldown--;
+                        if (edist > 190) {
+                            e.x += (edx / edist) * e.speed; e.y += (edy / edist) * e.speed;
+                        } else if (edist < 130) {
+                            e.x -= (edx / edist) * e.speed; e.y -= (edy / edist) * e.speed;
+                        }
+                        if (e.shootCooldown <= 0) {
+                            e.shootCooldown = 80 + Math.random() * 40;
+                            projectiles.push({
+                                x: e.x, y: e.y,
+                                vx: (edx / edist) * 5.2, vy: (edy / edist) * 5.2,
+                                radius: 8, color: '#fff9e3'
+                            });
+                            playSound('shoot');
+                        }
+                    } else if (e.type === 'boss') {
+                        e.x += (edx/edist)*e.speed; e.y += (edy/edist)*e.speed;
+                        if (edist < 120 && Math.random() < 0.01) { playSound('hit'); if (edist < 150) damagePlayer(35); }
+                    }
+                }
+
+                // FIXED ROBUST REVERSED PROJECTILES COLLISION LOOP (PREVENTS DESYNC OUT OF BOUNDS)
+                for (let idx = projectiles.length - 1; idx >= 0; idx--) {
+                    const p = projectiles[idx];
+                    p.x += p.vx; p.y += p.vy;
+
+                    let shouldRemove = false;
+
+                    if (p.isPlayerProj) {
+                        for (let j = 0; j < enemies.length; j++) {
+                            const e = enemies[j];
+                            if (Math.sqrt((e.x-p.x)**2 + (e.y-p.y)**2) < e.radius + p.radius) {
+                                e.hp -= p.damage; e.hitFlash = 10;
+                                shouldRemove = true;
+                                break;
+                            }
+                        }
+                    } else {
+                        if (Math.sqrt((player.x-p.x)**2 + (player.y-p.y)**2) < player.radius + p.radius && !player.isDashing) {
+                            damagePlayer(15);
+                            shouldRemove = true;
+                        }
+                    }
+
+                    if (shouldRemove) {
+                        projectiles.splice(idx, 1);
+                    }
+                }
+
+                for (let i = drops.length - 1; i >= 0; i--) {
+                    const d = drops[i];
+                    if (Math.sqrt((player.x-d.x)**2 + (player.y-d.y)**2) < player.radius + 18) {
+                        player.inventory[d.itemType]++; playSound('pop'); drops.splice(i, 1); updateHud();
+                    }
+                }
+
+                if (enemies.length === 0 && wave > 1) {
+                    if (Math.sqrt((player.x - 480)**2 + (player.y - 300)**2) < 55) returnToTavern();
+                }
+            }
+        }
+
+        function damagePlayer(amount) {
+            player.hp -= amount; player.hitFlash = 12; playSound('hurt');
+            if (player.hp <= 0) {
+                player.hp = 0;
+                player.inventory.tomato = Math.floor(player.inventory.tomato/2);
+                document.getElementById('defeat-screen').classList.remove('hidden');
+                updateHud();
+            }
+            updateHud();
+        }
+
+        // --- GRAPHICS CORE ENGINE ---
+        function render() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            if (gameState === STATE.TAVERN) renderTavern();
+            else if (gameState === STATE.DUNGEON) renderDungeon();
+
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                if (p.isHeart) { ctx.font = `${p.size*2}px Arial`; ctx.fillText('❤️', p.x, p.y); }
+                else { ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill(); }
+            });
+
+            floatingTexts.forEach(ft => {
+                ctx.fillStyle = ft.color; ctx.font = 'bold 20px Fredoka One'; ctx.fillText(ft.text, ft.x, ft.y);
+            });
+        }
+
+        function renderTavern() {
+            ctx.fillStyle = '#402a1c'; ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.strokeStyle = '#2d1c12'; ctx.lineWidth = 2.5;
+            for (let i = 0; i < canvas.height; i += 40) {
+                ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(canvas.width, i); ctx.stroke();
+            }
+
+            ctx.fillStyle = '#831e21';
+            ctx.beginPath(); ctx.ellipse(480, 360, 270, 150, 0, 0, Math.PI*2); ctx.fill();
+
+            // Wall Tops
+            ctx.fillStyle = '#1c0f0a'; ctx.fillRect(0, 0, canvas.width, 100);
+
+            // Furniture renders
+            if (upgrades.chandelier > 0) {
+                ctx.fillStyle = '#ffd23f'; ctx.fillRect(450, 10, 60, 8);
+                for (let i = 0; i < 5; i++) {
+                    ctx.beginPath();
+                    ctx.arc(455 + i*12, 24, 4 + Math.sin(player.bobbleTimer + i)*2, 0, Math.PI*2);
+                    ctx.fill();
+                }
+            }
+            if (upgrades.fireplace > 0) {
+                ctx.fillStyle = '#831e21'; ctx.fillRect(40, 10, 80, 80);
+                ctx.fillStyle = '#ff9f43'; ctx.fillRect(55, 60, 50, 30);
+            }
+            if (upgrades.statue > 0) {
+                ctx.fillStyle = '#ffd23f'; ctx.fillRect(880, 60, 40, 30);
+            }
+
+            // Counters
+            ctx.fillStyle = '#261710'; ctx.fillRect(40, 100, 220, 100);
+            ctx.fillStyle = '#140c08'; ctx.fillRect(stoveStation.x, stoveStation.y, stoveStation.width, stoveStation.height);
+
+            // Swirling portal
+            ctx.save(); ctx.translate(dungeonPortal.x, dungeonPortal.y); ctx.rotate(dungeonPortal.pulse);
+            const grad = ctx.createRadialGradient(0,0,5, 0,0, dungeonPortal.radius);
+            grad.addColorStop(0, '#a55eea'); grad.addColorStop(1, 'transparent');
+            ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(0,0,dungeonPortal.radius,0,Math.PI*2); ctx.fill();
+            ctx.restore();
+
+            tablesList.forEach(t => {
+                if (t.locked) return;
+                ctx.fillStyle = '#8e44ad'; ctx.beginPath(); ctx.arc(t.x, t.y, 35, 0, Math.PI*2); ctx.fill();
+            });
+
+            // PREMIUM RENDER DECORATIVE SEATED CUSTOMERS
+            customers.forEach(cust => {
+                // Drop Shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.beginPath(); ctx.arc(cust.x, cust.y + 10, 15, 0, Math.PI*2); ctx.fill();
+
+                // Bobbing height
+                const bobY = Math.sin(cust.bob) * 3.5;
+
+                // Skin
+                ctx.fillStyle = cust.skinColor;
+                ctx.beginPath();
+                ctx.arc(cust.x, cust.y - 15 + bobY, 18, 0, Math.PI*2);
+                ctx.fill();
+
+                // Eyes
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(cust.x - 5, cust.y - 18 + bobY, 2.5, 0, Math.PI*2);
+                ctx.arc(cust.x + 5, cust.y - 18 + bobY, 2.5, 0, Math.PI*2);
+                ctx.fill();
+
+                // Blush cheeks
+                ctx.fillStyle = 'rgba(255, 107, 107, 0.6)';
+                ctx.beginPath();
+                ctx.arc(cust.x - 10, cust.y - 12 + bobY, 3, 0, Math.PI*2);
+                ctx.arc(cust.x + 10, cust.y - 12 + bobY, 3, 0, Math.PI*2);
+                ctx.fill();
+
+                // Hat/Deco
+                if (cust.headDeco) {
+                    ctx.font = '16px Arial';
+                    ctx.fillText(cust.headDeco, cust.x - 8, cust.y - 35 + bobY);
+                }
+
+                // If eating, draw happy chewing mouth
+                if (cust.state === 'eating') {
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(cust.x, cust.y - 11 + bobY, 4, 0, Math.PI);
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = '#000';
+                    ctx.beginPath(); ctx.arc(cust.x, cust.y - 11 + bobY, 1.5, 0, Math.PI*2); ctx.fill();
+                }
+
+                // Thought bubble
+                if (cust.state === 'sitting') {
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath();
+                    ctx.ellipse(cust.x + 24, cust.y - 45 + bobY, 25, 18, 0, 0, Math.PI*2);
+                    ctx.fill();
+
+                    // Stem
+                    ctx.beginPath();
+                    ctx.arc(cust.x + 10, cust.y - 30 + bobY, 4, 0, Math.PI*2);
+                    ctx.arc(cust.x + 15, cust.y - 36 + bobY, 6, 0, Math.PI*2);
+                    ctx.fill();
+
+                    let dishSym = '🍲';
+                    if (cust.dish === 'salad') dishSym = '🥗';
+                    if (cust.dish === 'bread') dishSym = '🧄';
+
+                    ctx.fillStyle = '#000';
+                    ctx.font = '18px Arial';
+                    ctx.fillText(dishSym, cust.x + 15, cust.y - 39 + bobY);
+
+                    // Impatience red outline
+                    ctx.strokeStyle = `rgba(255, 71, 87, ${cust.frustration})`;
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                }
+            });
+
+            renderPlayerChef();
+        }
+
+        function renderDungeon() {
+            if (activeBiome === BIOME.STEPPES) ctx.fillStyle = '#2c3e50';
+            else if (activeBiome === BIOME.FREEZER) ctx.fillStyle = '#2f3542';
+            else ctx.fillStyle = '#1e272e';
+            ctx.fillRect(0,0,canvas.width,canvas.height);
+
+            if (enemies.length === 0 && wave > 1) {
+                ctx.fillStyle = '#2ecc71'; ctx.beginPath(); ctx.arc(480, 300, 60, 0, Math.PI*2); ctx.fill();
+            }
+
+            drops.forEach(d => {
+                ctx.fillStyle = '#ff4757'; ctx.beginPath(); ctx.arc(d.x, d.y, 10, 0, Math.PI*2); ctx.fill();
+            });
+
+            projectiles.forEach(p => {
+                ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI*2); ctx.fill();
+            });
+
+            // GORGEOUS HIGH-FIDELITY VECTOR RENDER CUSTOM SHAPES FOR ENEMIES
+            enemies.forEach(e => {
+                // Drop Shadow
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.beginPath(); ctx.arc(e.x, e.y + 10, e.radius, 0, Math.PI*2); ctx.fill();
+
+                if (e.hitFlash > 0 && e.hitFlash % 2 === 0) ctx.fillStyle = '#ffffff';
+                else ctx.fillStyle = e.themeColor;
+
+                ctx.save();
+                ctx.translate(e.x, e.y);
+
+                if (e.type === 'tomato') {
+                    const squash = Math.sin(e.jumpTimer);
+                    ctx.scale(1 + (1 - squash)*0.2, squash*0.9 + 0.1);
+                    ctx.beginPath(); ctx.arc(0, -e.jumpHeight, e.radius, 0, Math.PI*2); ctx.fill();
+                } else if (e.type === 'broccoli') {
+                    // draw full broccoli trees
+                    ctx.beginPath();
+                    ctx.arc(0, -10, e.radius, 0, Math.PI*2);
+                    ctx.arc(-15, 0, e.radius - 4, 0, Math.PI*2);
+                    ctx.arc(15, 0, e.radius - 4, 0, Math.PI*2);
+                    ctx.fill();
+                    ctx.fillStyle = '#2ed573';
+                    ctx.fillRect(-8, 5, 16, 15);
+                } else if (e.type === 'garlic') {
+                    ctx.beginPath(); ctx.ellipse(0, 0, e.radius, e.radius * 1.3, 0, 0, Math.PI*2); ctx.fill();
+                    ctx.fillStyle = '#eccc68';
+                    ctx.fillRect(-4, e.radius, 8, 4);
+                } else if (e.type === 'boss') {
+                    ctx.beginPath(); ctx.ellipse(0, 0, e.radius, e.radius * 1.25, 0, 0, Math.PI*2); ctx.fill();
+                }
+
+                ctx.restore();
+            });
+
+            renderPlayerChef();
+        }
+
+        // --- DEDICATED PLAYER CHEF GRAPHICS ENGINE RENDER ---
+        function renderPlayerChef() {
+            // Shadow Backing
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath(); ctx.arc(player.x, player.y + 12, player.radius, 0, Math.PI*2); ctx.fill();
+
+            const bobOffset = player.isMoving ? Math.sin(player.bobbleTimer)*4.5 : 0;
+
+            ctx.save();
+            ctx.translate(player.x, player.y + bobOffset);
+
+            // Red hit flash tint
+            if (player.hitFlash > 0 && player.hitFlash % 2 === 0) ctx.fillStyle = '#ff4757';
+            else ctx.fillStyle = '#ffea65'; // golden skin
+
+            ctx.beginPath(); ctx.arc(0, 0, player.radius, 0, Math.PI*2); ctx.fill();
+
+            // White Chef Apron Suit
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-12, 4, 24, 15);
+            ctx.fillStyle = '#ff4757'; // red necktie
+            ctx.beginPath(); ctx.arc(0, 3, 4, 0, Math.PI*2); ctx.fill();
+
+            // Puffy tall chef hat
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(0, -player.radius - 5, 17, 0, Math.PI*2); ctx.fill();
+            ctx.fillRect(-12, -player.radius - 5, 24, 13);
+            ctx.fillStyle = '#ff4757';
+            ctx.fillRect(-12, -player.radius + 3, 24, 3); // red band trim
+
+            // Looking eyes offset direction
+            const lookX = Math.cos(player.angle) * 5;
+            const lookY = Math.sin(player.angle) * 3;
+
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(-5 + lookX, -3 + lookY, 3, 0, Math.PI*2);
+            ctx.arc(5 + lookX, -3 + lookY, 3, 0, Math.PI*2);
+            ctx.fill();
+
+            // blush cheeks
+            ctx.fillStyle = '#ff7675';
+            ctx.beginPath();
+            ctx.arc(-10 + lookX, 1 + lookY, 3, 0, Math.PI*2);
+            ctx.arc(10 + lookX, 1 + lookY, 3, 0, Math.PI*2);
+            ctx.fill();
+
+            ctx.restore();
+
+            // Weapons renders
+            if (gameState === STATE.DUNGEON) {
+                ctx.save();
+                ctx.translate(player.x, player.y + bobOffset);
+
+                let attackAngleOffset = 0;
+                if (player.swingTimer > 0) {
+                    const progress = (16 - player.swingTimer) / 16;
+                    attackAngleOffset = player.swingAngle + (Math.PI * 0.9 * progress) * player.swingSide;
+                } else {
+                    attackAngleOffset = player.angle + 0.5;
+                }
+
+                ctx.rotate(attackAngleOffset);
+
+                if (player.activeWeapon === 1) {
+                    ctx.fillStyle = '#95a5a6'; ctx.fillRect(15, -4, 16, 6);
+                    ctx.fillStyle = '#7f8c8d'; ctx.fillRect(30, -15, player.cleaverRange * 0.7, 26);
+                } else if (player.activeWeapon === 2) {
+                    ctx.strokeStyle = '#e67e22'; ctx.lineWidth = 3.5;
+                    ctx.beginPath(); ctx.arc(15, 0, 18, -Math.PI/2, Math.PI/2); ctx.stroke();
+                } else if (player.activeWeapon === 3) {
+                    ctx.fillStyle = '#bdc3c7'; ctx.fillRect(15, -3, 14, 5);
+                }
+
+                ctx.restore();
+            }
+        }
+
+        function updateHud() {
+            const get = (id) => document.getElementById(id);
+            if (!get('hud-gold')) return; // safety check
+            
+            get('hud-gold').innerText = player.gold;
+            get('hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
+            get('cooldown-bar').style.width = `${player.ultimateCharge}%`;
+
+            const req = player.repLevel * 250;
+            const repPct = (player.reputation / req) * 100;
+            get('rep-bar').style.width = `${repPct}%`;
+            get('rep-lvl').innerText = `Lvl ${player.repLevel}`;
+
+            get('count-tomato').innerText = player.inventory.tomato;
+            get('count-broccoli').innerText = player.inventory.broccoli;
+            get('count-garlic').innerText = player.inventory.garlic;
+
+            get('count-soup').innerText = player.dishes.soup;
+            get('count-salad').innerText = player.dishes.salad;
+            get('count-bread').innerText = player.dishes.bread;
+
+            updatePriceButtons();
+        }
+
+        function updatePriceButtons() {
+            const list = ['cleaver', 'bow', 'whisk', 'speed', 'stove', 'tables', 'souschef', 'cleaner', 'chandelier', 'fireplace', 'statue'];
+            list.forEach(item => {
+                const btn = document.getElementById(`btn-up-${item}`);
+                if (!btn) return;
+
+                if (item === 'tables' && upgrades.tables >= 2) {
+                    btn.innerText = 'MAX';
+                    toggleButtonDisabled(`btn-up-${item}`, true);
+                    return;
+                }
+                if (item === 'souschef' && upgrades.souschef >= 1) {
+                    btn.innerText = 'HIRED';
+                    toggleButtonDisabled(`btn-up-${item}`, true);
+                    return;
+                }
+                if (item === 'cleaner' && upgrades.cleaner >= 1) {
+                    btn.innerText = 'HIRED';
+                    toggleButtonDisabled(`btn-up-${item}`, true);
+                    return;
+                }
+                if (item === 'chandelier' && upgrades.chandelier >= 1) {
+                    btn.innerText = 'OWNED';
+                    toggleButtonDisabled(`btn-up-${item}`, true);
+                    return;
+                }
+                if (item === 'fireplace' && upgrades.fireplace >= 1) {
+                    btn.innerText = 'OWNED';
+                    toggleButtonDisabled(`btn-up-${item}`, true);
+                    return;
+                }
+                if (item === 'statue' && upgrades.statue >= 1) {
+                    btn.innerText = 'OWNED';
+                    toggleButtonDisabled(`btn-up-${item}`, true);
+                    return;
+                }
+
+                const price = upgradeCosts[item];
+                btn.innerText = `🪙 ${price}`;
+                toggleButtonDisabled(`btn-up-${item}`, player.gold < price);
+            });
+        }
+
+        function toggleButtonDisabled(id, disable) {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            if (disable) {
+                btn.style.opacity = '0.5';
+                btn.style.pointerEvents = 'none';
+            } else {
+                btn.style.opacity = '1';
+                btn.style.pointerEvents = 'auto';
+            }
+        }
+
+        function spawnDamageText(x, y, text, color) {
+            floatingTexts.push({ x: x, y: y, text: text, color: color, life: 50 });
+        }
+        function spawnDungeonParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push({ x: x, y: y, vx: (Math.random()-0.5)*5, vy: (Math.random()-0.5)*5, color: color, size: 4, life: 20 });
+            }
+        }
+        function spawnConfetti(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push({ x: x, y: y, vx: (Math.random()-0.5)*6, vy: -Math.random()*5, color: color, size: 5, life: 30 });
+            }
+        }
+        function spawnDungeonDrops(x, y, type) {
+            drops.push({ x: x, y: y, itemType: 'tomato' });
+        }
+
+        function handleTavernInteractions(mx, my) {
+            if (mx > stoveStation.x && mx < stoveStation.x + stoveStation.width && my > stoveStation.y && my < stoveStation.y + stoveStation.height) {
+                if (player.inventory.tomato >= 2) openCooking('soup');
+            }
+            tablesList.forEach(t => {
+                if (Math.sqrt((player.x - t.x)**2 + (player.y - t.y)**2) < 55 && t.occupiedBy && t.occupiedBy.state === 'sitting') {
+                    const cust = t.occupiedBy;
+                    if (player.dishes[cust.dish] > 0) {
+                        player.dishes[cust.dish]--; cust.state = 'eating'; cust.eatProgress = 0; playSound('cook');
+                    }
+                }
+            });
+        }
+
+        // --- DOM SAFE INITIALIZATION COUPLING ---
+        function runMainLoop() {
+            update();
+            render();
+            requestAnimationFrame(runMainLoop);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initCanvas();
+            updateHud();
+            runMainLoop();
+        });
+    </script>
+</body>
+</html>
